@@ -119,6 +119,8 @@ std::expected<T, scan_error> parse_value_with_format(std::string_view input, std
     } else {
         return std::unexpected(scan_error{"Unsupported type for scanning"});
     }
+
+    return parse_value<T>(input);
 }
 
 // Функция для проверки корректности входных данных и выделения из обеих строк интересующих данных для парсинга
