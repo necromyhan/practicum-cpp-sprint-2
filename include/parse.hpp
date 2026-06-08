@@ -15,7 +15,31 @@ namespace stdx::details {
 // Функция для парсинга значения с учетом спецификатора формата
 template <typename T>
 std::expected<T, scan_error> parse_value_with_format(std::string_view input, std::string_view fmt) {
-    // здесь ваш код
+    using CleanT = std::remove_cvref_t<T>;
+
+    if constexpr (std::is_integral_v<CleanT> && std::is_signed_v<CleanT>) {
+        // Ожидаем пустой спецификатор или "%d" для знаковых целых чисел
+        if (fmt != "" && fmt != "%d") {
+            return std::unexpected(scan_error{"Invalid format specifier for signed integral type"});
+        }
+    } else if constexpr (std::is_integral_v<CleanT> && std::is_unsigned_v<CleanT>) {
+        // Ожидаем пустой спецификатор или "%u" для натуральных (беззнаковых) чисел
+        if (fmt != "" && fmt != "%u") {
+            return std::unexpected(scan_error{"Invalid format specifier for unsigned integral type"});
+        }
+    } else if constexpr (std::is_floating_point_v<CleanT>) {
+        // Ожидаем пустой спецификатор или "%f" для плавающих точек
+        if (fmt != "" && fmt != "%f") {
+            return std::unexpected(scan_error{"Invalid format specifier for floating point type"});
+        }
+    } else if constexpr (std::is_same_v<CleanT, std::string> || std::is_same_v<CleanT, std::string_view>) {
+        // Ожидаем пустой спецификатор или "%s" для строк и string_view
+        if (fmt != "" && fmt != "%s") {
+            return std::unexpected(scan_error{"Invalid format specifier for string type"});
+        }
+    } else {
+        return std::unexpected(scan_error{"Unsupported type for scanning"});
+    }
 }
 
 // Функция для проверки корректности входных данных и выделения из обеих строк интересующих данных для парсинга
@@ -70,4 +94,4 @@ parse_sources(std::string_view input, std::string_view format) {
     return std::pair{format_parts, input_parts};
 }
 
-} // namespace stdx::details
+}  // namespace stdx::details
