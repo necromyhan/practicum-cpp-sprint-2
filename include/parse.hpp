@@ -1,5 +1,6 @@
 #pragma once
 
+#include <charconv>
 #include <expected>
 #include <string>
 #include <string_view>
@@ -10,7 +11,85 @@
 
 namespace stdx::details {
 
-// здесь ваш код
+// Функция parse_value для знаковых целых чисел
+template <typename T>
+    requires std::is_integral_v<std::remove_cvref_t<T>> && std::is_signed_v<std::remove_cvref_t<T>>
+std::expected<std::remove_cvref_t<T>, scan_error> parse_value(std::string_view input) {
+    using CleanT = std::remove_cvref_t<T>;
+    CleanT value{};
+
+    if constexpr (sizeof(CleanT) == 1) {
+        int temp;
+        auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), temp);
+        if (ec != std::errc{} || ptr != input.data() + input.size()) {
+            return std::unexpected(scan_error{"Failed to parse signed 8-bit integral value"});
+        }
+        if (temp < std::numeric_limits<CleanT>::min() || temp > std::numeric_limits<CleanT>::max()) {
+            return std::unexpected(scan_error{"Value out of range for signed 8-bit integral"});
+        }
+        value = static_cast<CleanT>(temp);
+    } else {
+        auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), value);
+        if (ec != std::errc{} || ptr != input.data() + input.size()) {
+            return std::unexpected(scan_error{"Failed to parse signed integral value"});
+        }
+    }
+    return value;
+}
+
+// Функция parse_value для беззнаковых целых чисел
+template <typename T>
+    requires std::is_integral_v<std::remove_cvref_t<T>> && std::is_unsigned_v<std::remove_cvref_t<T>>
+std::expected<std::remove_cvref_t<T>, scan_error> parse_value(std::string_view input) {
+    using CleanT = std::remove_cvref_t<T>;
+    CleanT value{};
+
+    if constexpr (sizeof(CleanT) == 1) {
+        unsigned int temp;
+        auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), temp);
+        if (ec != std::errc{} || ptr != input.data() + input.size()) {
+            return std::unexpected(scan_error{"Failed to parse unsigned 8-bit integral value"});
+        }
+        if (temp > std::numeric_limits<CleanT>::max()) {
+            return std::unexpected(scan_error{"Value out of range for unsigned 8-bit integral"});
+        }
+        value = static_cast<CleanT>(temp);
+    } else {
+        auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), value);
+        if (ec != std::errc{} || ptr != input.data() + input.size()) {
+            return std::unexpected(scan_error{"Failed to parse unsigned integral value"});
+        }
+    }
+    return value;
+}
+
+// Функция parse_value для чисел с плавающей точкой
+template <typename T>
+    requires std::is_floating_point_v<std::remove_cvref_t<T>>
+std::expected<std::remove_cvref_t<T>, scan_error> parse_value(std::string_view input) {
+    using CleanT = std::remove_cvref_t<T>;
+    CleanT value{};
+
+    auto [ptr, ec] = std::from_chars(input.data(), input.data() + input.size(), value);
+    if (ec != std::errc{} || ptr != input.data() + input.size()) {
+        return std::unexpected(scan_error{"Failed to parse floating point value"});
+    }
+    return value;
+}
+
+// Функция parse_value для строк
+template <typename T>
+    requires std::is_same_v<std::remove_cvref_t<T>, std::string>
+std::expected<std::string, scan_error> parse_value(std::string_view input) {
+    return std::string(input);
+}
+
+// Функция parse_value для строковых представлений
+template <typename T>
+    requires std::is_same_v<std::remove_cvref_t<T>, std::string_view>
+std::expected<std::string_view, scan_error> parse_value(std::string_view input) {
+    return input;
+}
 
 // Функция для парсинга значения с учетом спецификатора формата
 template <typename T>
